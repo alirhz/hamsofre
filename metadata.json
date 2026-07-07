@@ -1,0 +1,6 @@
+{
+  "name": "HamSofre",
+  "description": "HamSofre (هم‌سفره) - Cook delicious meals with what you already have at home, design weekly meal plans, and chat with your AI Chef Assistant!",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
