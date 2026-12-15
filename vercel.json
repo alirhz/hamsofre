@@ -5,7 +5,6 @@
   "functions": {
     "api/index.ts": {
       "maxDuration": 60,
-      "runtime": "nodejs20.x",
       "includeFiles": "{prompts_db.json,recipes_db.json,users_db.json}"
     }
   },
