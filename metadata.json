@@ -1,0 +1,6 @@
+{
+  "name": "HamSofre",
+  "description": "HamSofre is an AI culinary assistant that helps cook meals from ingredients, design meal plans, and chat with an AI Chef.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

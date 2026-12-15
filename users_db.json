@@ -1,0 +1,22 @@
+[
+  {
+    "id": "user-admin",
+    "email": "admin@hamsofre.ir",
+    "password": "admin123",
+    "name": "مدیر سیستم هم‌سفره",
+    "role": "admin",
+    "dietaryPreferences": "همه غذاها (بدون محدودیت)",
+    "savedRecipes": ["ghormeh-sabzi", "zereshk-polo"],
+    "createdAt": "2026-07-18T00:00:00.000Z"
+  },
+  {
+    "id": "user-regular",
+    "email": "user@hamsofre.ir",
+    "password": "user123",
+    "name": "علی رضایی",
+    "role": "user",
+    "dietaryPreferences": "غذای کم کالری و سالم",
+    "savedRecipes": ["kuku-sabzi", "kashk-bademjan"],
+    "createdAt": "2026-07-18T01:00:00.000Z"
+  }
+]
