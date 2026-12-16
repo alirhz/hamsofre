@@ -1,5 +1,5 @@
-import { db, pool } from './index.ts';
-import { recipes } from './schema.ts';
+import { db, pool } from './index.js';
+import { recipes } from './schema.js';
 import fs from 'fs';
 import path from 'path';
 

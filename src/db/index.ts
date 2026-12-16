@@ -3,7 +3,7 @@ import { getTableName, getTableColumns } from 'drizzle-orm';
 import { Pool } from 'pg';
 import fs from 'fs';
 import path from 'path';
-import * as schema from './schema.ts';
+import * as schema from './schema.js';
 
 type DbInstance = ReturnType<typeof drizzle<typeof schema>>;
 
@@ -366,4 +366,4 @@ if (hasDatabaseConfig) {
 }
 
 export { pool, db };
-export * as dbSchema from './schema.ts';
+export * as dbSchema from './schema.js';

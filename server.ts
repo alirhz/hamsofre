@@ -6,9 +6,9 @@ import dns from "dns";
 import fs from "fs";
 import crypto from "crypto";
 import { eq, and } from "drizzle-orm";
-import { db } from "./src/db/index.ts";
-import { users as usersTable, recipes as recipesTable, savedRecipes as savedRecipesTable, generatedHistory as generatedHistoryTable } from "./src/db/schema.ts";
-import { seedDatabase } from "./src/db/seed.ts";
+import { db } from "./src/db/index.js";
+import { users as usersTable, recipes as recipesTable, savedRecipes as savedRecipesTable, generatedHistory as generatedHistoryTable } from "./src/db/schema.js";
+import { seedDatabase } from "./src/db/seed.js";
 
 // Blob storage: uses @vercel/blob when configured (e.g. on Vercel), else in-memory Map stub
 const memoryBlobStore = new Map<string, { buffer: Buffer; contentType: string }>();
@@ -74,8 +74,13 @@ app.get("/api/blobs/:key", (req, res) => {
   res.send(item.buffer);
 });
 
-app.use("/api", async (_req, _res, next) => {
-  if (process.env.VERCEL === "1") {
+app.use("/api", async (req, _res, next) => {
+  if (
+    process.env.VERCEL === "1" &&
+    req.path !== "/health" &&
+    req.path !== "/welcome" &&
+    !req.path.startsWith("/blobs/")
+  ) {
     await ensureSeeded();
   }
   next();
@@ -1608,7 +1613,8 @@ async function startServer() {
   await ensureSeeded();
 
   if (process.env.NODE_ENV !== "production") {
-    const { createServer: createViteServer } = await import("vite");
+    const vitePkg = "vite";
+    const { createServer: createViteServer } = await import(vitePkg);
     const vite = await createViteServer({
       server: { middlewareMode: true },
       appType: "spa",
