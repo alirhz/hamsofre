@@ -6,10 +6,45 @@ import dns from "dns";
 import fs from "fs";
 import crypto from "crypto";
 import { eq, and } from "drizzle-orm";
-import { del as deleteBlob, put as putBlob } from "@vercel/blob";
 import { db } from "./src/db/index.ts";
 import { users as usersTable, recipes as recipesTable, savedRecipes as savedRecipesTable, generatedHistory as generatedHistoryTable } from "./src/db/schema.ts";
 import { seedDatabase } from "./src/db/seed.ts";
+
+// Blob storage: uses @vercel/blob when configured (e.g. on Vercel), else in-memory Map stub
+const memoryBlobStore = new Map<string, { buffer: Buffer; contentType: string }>();
+async function putBlob(
+  pathname: string,
+  body: Buffer,
+  options?: { contentType?: string; access?: "public"; addRandomSuffix?: boolean }
+) {
+  if (process.env.BLOB_READ_WRITE_TOKEN || process.env.BLOB_STORE_ID) {
+    const { put } = await import("@vercel/blob");
+    return put(pathname, body, {
+      access: "public",
+      contentType: options?.contentType,
+      addRandomSuffix: options?.addRandomSuffix,
+    });
+  }
+  const safeName = pathname.replace(/[^a-zA-Z0-9._-]/g, "_");
+  const key = options?.addRandomSuffix ? `${Date.now()}-${crypto.randomBytes(4).toString("hex")}-${safeName}` : safeName;
+  memoryBlobStore.set(key, {
+    buffer: body,
+    contentType: options?.contentType || "application/octet-stream",
+  });
+  return { url: `/api/blobs/${encodeURIComponent(key)}` };
+}
+async function deleteBlob(url: string) {
+  if (url.includes(".blob.vercel-storage.com/") && (process.env.BLOB_READ_WRITE_TOKEN || process.env.BLOB_STORE_ID)) {
+    const { del } = await import("@vercel/blob");
+    await del(url);
+    return;
+  }
+  const prefix = "/api/blobs/";
+  if (url.startsWith(prefix)) {
+    const key = decodeURIComponent(url.slice(prefix.length));
+    memoryBlobStore.delete(key);
+  }
+}
 
 // Fix Node warning regarding localhost lookup
 dns.setDefaultResultOrder("ipv4first");
@@ -28,6 +63,16 @@ function ensureSeeded() {
   }
   return seedPromise;
 }
+
+app.get("/api/blobs/:key", (req, res) => {
+  const item = memoryBlobStore.get(req.params.key);
+  if (!item) {
+    return res.status(404).end();
+  }
+  res.setHeader("Content-Type", item.contentType);
+  res.setHeader("Cache-Control", "public, max-age=86400");
+  res.send(item.buffer);
+});
 
 app.use("/api", async (_req, _res, next) => {
   if (process.env.VERCEL === "1") {
@@ -662,9 +707,6 @@ app.post("/api/user/recipes", requireAuth, async (req, res) => {
     if (imageBuffer.length > 5 * 1024 * 1024 || !signatures[imageMatch[1].toLowerCase()]) {
       return res.status(400).json({ success: false, error: "The image must be a valid JPEG, PNG, or WebP file under 5 MB." });
     }
-    if (!process.env.BLOB_READ_WRITE_TOKEN && !process.env.BLOB_STORE_ID) {
-      return res.status(503).json({ success: false, error: "Image storage is not configured. Connect a Vercel Blob store and retry." });
-    }
 
     const recipeId = `community-${crypto.randomUUID()}`;
     const extension = contentType.split("/")[1];
@@ -715,7 +757,7 @@ app.delete("/api/user/recipes/:id", requireAuth, async (req, res) => {
     if (!recipe || recipe.createdByUid !== user.uid) {
       return res.status(404).json({ success: false, error: "Recipe not found." });
     }
-    if (recipe.image.includes(".blob.vercel-storage.com/")) {
+    if (recipe.image.startsWith("/api/blobs/") || recipe.image.includes(".blob.vercel-storage.com/")) {
       await deleteBlob(recipe.image);
     }
     await db.delete(recipesTable).where(eq(recipesTable.id, recipe.id));
